@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>旗揚げ爆速アシスタント</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body { background-color: #111; color: #fff; font-family: sans-serif; padding: 10px; height: 100vh; display: flex; flex-direction: column; }
+    
+    /* 巨大な回答表示エリア */
+    .answer-panel {
+      background: #222;
+      border: 3px solid #00ff00;
+      border-radius: 12px;
+      padding: 15px;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .ans-title { font-size: 14px; color: #aaa; margin-bottom: 5px; }
+    .ans-text { font-size: 36px; font-weight: bold; color: #ffff00; text-shadow: 0 0 10px rgba(255,255,0,0.5); }
+    
+    /* 数字入力＆簡易計算エリア */
+    .num-input-group {
+      display: flex; gap: 8px; margin-bottom: 10px;
+    }
+    .num-input {
+      flex: 1; padding: 12px; font-size: 20px; font-weight: bold;
+      text-align: center; background: #333; color: #fff; border: 2px solid #555; border-radius: 8px;
+    }
+
+    /* ボタンエリア grid */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      flex: 1;
+    }
+    .btn {
+      background: #333; color: #fff; font-size: 18px; font-weight: bold;
+      border: 2px solid #444; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      padding: 15px 5px; active-scale: 0.95;
+    }
+    .btn:active { background: #00ff00; color: #000; }
+    .btn-primary { background: #1b5e20; border-color: #00ff00; }
+    .btn-danger { background: #b71c1c; border-color: #ff1744; }
+    .btn-warning { background: #e65100; border-color: #ff9100; }
+    
+    /* 反転トグル */
+    .toggle-box {
+      margin-bottom: 10px; background: #222; padding: 8px; border-radius: 8px;
+      display: flex; justify-content: space-between; align-items: center; font-size: 14px;
+    }
+    .toggle-btn { padding: 6px 15px; background: #444; border: none; border-radius: 6px; color: #fff; font-weight: bold; }
+    .toggle-btn.active { background: #ff0055; color: #fff; }
+  </style>
+</head>
+<body>
+
+  <!-- 回答表示 -->
+  <div class="answer-panel">
+    <div class="ans-title" id="mode-label">指示を選択してください</div>
+    <div class="ans-text" id="ans-text">待機中</div>
+  </div>
+
+  <!-- 反転（〜じゃない）スイッチ -->
+  <div class="toggle-box">
+    <span>条件：「〜じゃない / 逆」</span>
+    <button class="toggle-btn" id="reverse-btn" onclick="toggleReverse()">OFF</button>
+  </div>
+
+  <!-- 数字入力（素数/大小/倍数用） -->
+  <div class="num-input-group">
+    <input type="number" id="num1" class="num-input" placeholder="左の数字" oninput="autoCalc()">
+    <input type="number" id="num2" class="num-input" placeholder="右の数字" oninput="autoCalc()">
+  </div>
+
+  <!-- 条件ボタン群 -->
+  <div class="btn-grid">
+    <button class="btn btn-primary" onclick="checkPrime()">【素数】だけ</button>
+    <button class="btn btn-primary" onclick="checkBig()">【大きい方】</button>
+    
+    <button class="btn btn-primary" onclick="checkMultiple()">【倍数】だけ</button>
+    <button class="btn btn-primary" onclick="checkSmall()">【小さい方】</button>
+
+    <button class="btn btn-warning" onclick="setAnswer('左: 上げろ！', '右: 下げろ！')">左上げ / 右下げ</button>
+    <button class="btn btn-warning" onclick="setAnswer('左: 下げろ！', '右: 上げろ！')">左下げ / 右上げ</button>
+
+    <button class="btn btn-danger" onclick="setAnswer('左: 上げろ！', '右: 上上げろ！')">両方上げる！</button>
+    <button class="btn btn-danger" onclick="setAnswer('左: 下げろ！', '右: 下げろ！')">両方下げる！</button>
+  </div>
+
+  <script>
+    let isReverse = false;
+
+    function toggleReverse() {
+      isReverse = !isReverse;
+      const btn = document.getElementById('reverse-btn');
+      btn.innerText = isReverse ? "ON (逆)" : "OFF";
+      btn.classList.toggle('active', isReverse);
+    }
+
+    function isPrime(n) {
+      if (n <= 1) return false;
+      for (let i = 2; i <= Math.sqrt(n); i++) {
+        if (n % i === 0) return false;
+      }
+      return true;
+    }
+
+    function setAnswer(leftStr, rightStr) {
+      let l = leftStr;
+      let r = rightStr;
+
+      if (isReverse) {
+        l = l.includes("上げろ") ? "左: 下げろ！" : "左: 上げろ！";
+        r = r.includes("上げろ") ? "右: 下げろ！" : "右: 上げろ！";
+      }
+
+      document.getElementById('ans-text').innerText = `${l} | ${r}`;
+    }
+
+    // 素数チェック
+    function checkPrime() {
+      const n1 = parseInt(document.getElementById('num1').value);
+      const n2 = parseInt(document.getElementById('num2').value);
+
+      if (isNaN(n1) || isNaN(n2)) {
+        document.getElementById('ans-text').innerText = "数字を入力！";
+        return;
+      }
+
+      const l = isPrime(n1) ? "左: 上げろ！" : "左: 下げろ！";
+      const r = isPrime(n2) ? "右: 上げろ！" : "右: 下げろ！";
+      setAnswer(l, r);
+    }
+
+    // 大きい方
+    function checkBig() {
+      const n1 = parseInt(document.getElementById('num1').value);
+      const n2 = parseInt(document.getElementById('num2').value);
+
+      if (isNaN(n1) || isNaN(n2)) {
+        document.getElementById('ans-text').innerText = "数字を入力！";
+        return;
+      }
+
+      const l = (n1 > n2) ? "左: 上げろ！" : "左: 下げろ！";
+      const r = (n2 > n1) ? "右: 上げろ！" : "右: 下げろ！";
+      setAnswer(l, r);
+    }
+
+    // 小さい方
+    function checkSmall() {
+      const n1 = parseInt(document.getElementById('num1').value);
+      const n2 = parseInt(document.getElementById('num2').value);
+
+      if (isNaN(n1) || isNaN(n2)) {
+        document.getElementById('ans-text').innerText = "数字を入力！";
+        return;
+      }
+
+      const l = (n1 < n2) ? "左: 上げろ！" : "左: 下げろ！";
+      const r = (n2 < n1) ? "右: 上げろ！" : "右: 下げろ！";
+      setAnswer(l, r);
+    }
+
+    // 倍数チェック（左に入れた数の倍数かどうか）
+    function checkMultiple() {
+      const n1 = parseInt(document.getElementById('num1').value);
+      const n2 = parseInt(document.getElementById('num2').value);
+
+      if (isNaN(n1) || isNaN(n2)) {
+        document.getElementById('ans-text').innerText = "数字を入力！";
+        return;
+      }
+
+      // どちらかが割れれば上げる
+      const l = (n1 % 2 === 0 || n1 % 3 === 0 || n1 % 5 === 0) ? "左: 上げろ！" : "左: 下げろ！";
+      const r = (n2 % 2 === 0 || n2 % 3 === 0 || n2 % 5 === 0) ? "右: 上げろ！" : "右: 下げろ！";
+      setAnswer(l, r);
+    }
+  </script>
+</body>
+</html>
